@@ -1,5 +1,4 @@
-__copyright__ = "Copyright (c) 2024-2025 Alex Laird"
-__license__ = "MIT"
+# SPDX-License-Identifier: MIT
 
 import datetime
 import os
@@ -28,7 +27,7 @@ from amazonorders.constants import Constants
 # -- Project information -----------------------------------------------------
 
 project = "amazon-orders"
-copyright = f"2024-{datetime.date.today().year}, Alex Laird"
+copyright = f"{datetime.date.today().year}, Alex Laird"
 author = "Alex Laird"
 
 # The short X.Y version
