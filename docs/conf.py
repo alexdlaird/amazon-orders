@@ -28,7 +28,7 @@ from amazonorders.constants import Constants
 # -- Project information -----------------------------------------------------
 
 project = "amazon-orders"
-copyright = f"{datetime.date.today().year}, Alex Laird"
+copyright = f"2024-{datetime.date.today().year}, Alex Laird"
 author = "Alex Laird"
 
 # The short X.Y version
