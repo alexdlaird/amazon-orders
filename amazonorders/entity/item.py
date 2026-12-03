@@ -1,5 +1,4 @@
-__copyright__ = "Copyright (c) 2024-2025 Alex Laird"
-__license__ = "MIT"
+# SPDX-License-Identifier: MIT
 
 import logging
 import re
@@ -12,6 +11,7 @@ from bs4 import Tag
 from amazonorders.conf import AmazonOrdersConfig
 from amazonorders.entity.parsable import Parsable
 from amazonorders.entity.seller import Seller
+from amazonorders.exception import AmazonOrdersEntityError
 
 logger = logging.getLogger(__name__)
 
@@ -32,8 +32,7 @@ class Item(Parsable):
         super().__init__(parsed, config)
 
         #: The Item title.
-        self.title: str = self.safe_simple_parse(selector=self.config.selectors.FIELD_ITEM_TITLE_SELECTOR,
-                                                 required=True)
+        self.title: str = self.safe_parse(self._parse_title)
         #: The Item link. ``None`` for items without an Amazon detail page (e.g. some Whole Foods Market line
         #: items).
         self.link: Optional[str] = self.safe_simple_parse(selector=self.config.selectors.FIELD_ITEM_LINK_SELECTOR,
@@ -78,7 +77,22 @@ class Item(Parsable):
 
     def __lt__(self,
                other: ItemEntity) -> bool:
-        return self.title < other.title
+        return (self.title or "") < (other.title or "")
+
+    def _parse_title(self) -> Optional[str]:
+        title = self.simple_parse(self.config.selectors.FIELD_ITEM_TITLE_SELECTOR)
+        if title is None:
+            title = self.simple_parse(self.config.selectors.FIELD_ITEM_IMAGE_GRID_TITLE_SELECTOR, attr_name="alt")
+
+        if title is None:
+            err_msg = ("Item.title could not be parsed, but it's required. "
+                       "Check if Amazon changed the HTML")
+            if not self.config.warn_on_missing_required_field:
+                raise AmazonOrdersEntityError(f"{err_msg} or set warn_on_missing_required_field=True in config.")
+
+            logger.warning(f"{err_msg}.")
+
+        return title
 
     def _parse_asin(self) -> Optional[str]:
         if not self.link:

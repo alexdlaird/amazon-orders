@@ -4,7 +4,14 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/alexdlaird/amazon-orders/compare/6.0.0...HEAD)
+## [Unreleased](https://github.com/alexdlaird/amazon-orders/compare/6.0.1...HEAD)
+
+## [6.0.1](https://github.com/alexdlaird/amazon-orders/compare/6.0.0...6.0.1) - 2026-12-03
+
+### Fixed
+
+- `Order.items` and `Shipment.items` from the Order history page include Items shown as a grid of images.
+- `Item.title` and `Recipient.name` honor `warn_on_missing_required_field`.
 
 ## [6.0.0](https://github.com/alexdlaird/amazon-orders/compare/5.4.1...6.0.0) - 2026-11-11
 

@@ -1,5 +1,4 @@
-__copyright__ = "Copyright (c) 2024-2025 Alex Laird"
-__license__ = "MIT"
+# SPDX-License-Identifier: MIT
 
 import re
 
@@ -72,11 +71,13 @@ class Selectors(AuthSelectors):
                                      "div#ordersContainer",
                                      "div#odp-main-section"]
     ORDER_DETAILS_ERROR_SELECTOR = "[data-component='errorbanner']"
-    # A history card renders Items as .item-box, a .yo-enhanced-flex-card grid, or a
-    # .yo-enhanced-card carousel, by how many the Shipment holds, and one Order mixes them
+    # A history card renders Items as .item-box, a .yo-enhanced-flex-card grid, a .yo-enhanced-card
+    # carousel, or an image-only .yo-enhanced-grid, by how many the Shipment holds, and one Order mixes
+    # them. An image grid that can't show every Item ends in an .item-box tile reading "and N more"
     ITEM_ENTITY_SELECTOR = ["[data-component='purchasedItems'] .a-fixed-left-grid",
                             "div:has(> div.yohtmlc-item)",
-                            ".item-box, .yo-enhanced-flex-card, .yo-enhanced-card",
+                            ".item-box:not(:has(.and-more-message-box)), .yo-enhanced-flex-card, "
+                            ".yo-enhanced-card, .yo-enhanced-grid-cell:has(> .product-grid-image)",
                             # WFM in-store line items
                             "div.a-row.a-spacing-base:has(img.ufpo-itemListWidget-image)"]
     SHIPMENT_ENTITY_SELECTOR = ["[data-component='orderCard'] [data-component='shipments'] .a-box",
@@ -141,12 +142,14 @@ class Selectors(AuthSelectors):
                                  ".yo-enhanced-title a",
                                  # Order search results
                                  "div.a-col-right a > p"]
+    FIELD_ITEM_IMAGE_GRID_TITLE_SELECTOR = [".product-grid-image img[alt]:not([alt=''])"]
     FIELD_ITEM_LINK_SELECTOR = ["[data-component='itemTitle'] a",
                                 ".yohtmlc-item a",
                                 "a:has(> .yohtmlc-product-title)",
                                 ".yohtmlc-product-title a",
                                 "div.a-column.a-span10 > a",
                                 ".yo-enhanced-title a",
+                                ".product-grid-image a",
                                 # Order search results
                                 "div.a-col-right a:has(> p)"]
     FIELD_ITEM_TAG_ITERATOR_SELECTOR = [".yohtmlc-item div"]
