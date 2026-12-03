@@ -135,7 +135,8 @@ class Parsable:
         :param selector: The CSS selector(s) for the field.
         :param attr_name: If provided, return the value of this attribute on the selected field.
         :param text_contains: Only select the field if this value is found in its text content.
-        :param required: If required, an exception will be thrown instead of returning ``None``.
+        :param required: If required, an exception will be thrown instead of returning ``None``, or a warning logged if
+            ``warn_on_missing_required_field`` is set.
         :param prefix_split: Only select the field with the given prefix, returning the right side of the split if so.
         :param wrap_tag: Wrap the selected tag in this class before returning.
         :param parse_date: ``True`` if the resulting value should be fuzzy parsed in to a date with
@@ -196,8 +197,12 @@ class Parsable:
                 break
 
         if value is None and required:
-            raise AmazonOrdersEntityError(f"A {self.__class__.__name__} field could not be parsed, but it's required. "
-                                          f"Check if Amazon changed the HTML (selector \"{selector}\").")
+            err_msg = (f"A {self.__class__.__name__} field could not be parsed, but it's required. "
+                       f"Check if Amazon changed the HTML (selector \"{selector}\")")
+            if not self.config.warn_on_missing_required_field:
+                raise AmazonOrdersEntityError(f"{err_msg} or set warn_on_missing_required_field=True in config.")
+
+            logger.warning(f"{err_msg}.")
 
         return value
 
