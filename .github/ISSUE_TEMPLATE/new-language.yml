@@ -16,11 +16,13 @@ body:
     options:
     - label: I have written a descriptive issue title
       required: true
-    - label: The package is published and installable
+    - label: The package is published on PyPI
       required: true
-    - label: An integration test runs at least weekly against that version of Amazon, and it is passing
+    - label: The package's README says near the top that it's built on `amazon-orders`, with a link to `amazon-orders`'s docs
       required: true
-    - label: The package's tests use real Amazon pages (anonymized), not generated ones
+    - label: The package is tested against real pages saved from the Amazon site and language it reads (anonymized), not generated ones
+      required: true
+    - label: An integration test runs against the live site at least weekly, and it is passing
       required: true
     - label: I will maintain the package, keeping its integration run passing and responding to issues as Amazon changes the site
       required: true
