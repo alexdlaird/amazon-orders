@@ -188,26 +188,33 @@ package is imported, since an older version ignores an attribute it doesn't have
 Testing
 -------
 
-- Test against real pages saved from that version of Amazon (anonymized), rather than generated ones. The parse
-  methods work offline on saved HTML, so pass each a config with your ``language_package`` set:
+To set up the tests that `Getting Listed`_ requires:
+
+- Save pages from the Amazon site and language it reads (anonymized) and test against them. The parse methods work
+  offline on saved HTML, so pass each a config with your ``language_package`` set:
   :func:`~amazonorders.orders.AmazonOrders.parse_orders`,
   :func:`~amazonorders.orders.AmazonOrders.parse_order`, and
   :func:`~amazonorders.transactions.AmazonTransactions.parse_transactions`.
-- Run an integration test against the live site at least weekly from your language package's own repo, with the
-  account's credentials stored as secrets, so a change on Amazon's side is caught before your users find it. Running
-  it more often signs in more often, which makes Amazon more likely to challenge the login, so weekly is usually
-  enough. Start from the
+- Run the integration test from your language package's own repo, with the account's credentials stored as secrets,
+  so a change on Amazon's side is caught before your users find it. Running it more often than weekly signs in more
+  often, which makes Amazon more likely to challenge the login. Start from the
   `integration.yml <https://github.com/alexdlaird/amazon-orders/blob/main/.github/workflows/integration.yml>`_
   workflow in ``amazon-orders``.
 
 Getting Listed
 --------------
 
-Once your language package is published and its scheduled integration run is passing,
-`request a link <https://github.com/alexdlaird/amazon-orders/issues/new?template=new-language.yml>`_ and we'll add it
-to `Available Language Packages`_. A listed package stays listed while it's maintained: its integration run keeps
-passing, and issues about it get a response. If its integration run stays broken, or an issue goes unanswered, for
-more than 30 days, we'll pause the listing until it's back on track.
+To be listed in `Available Language Packages`_, a language package must:
+
+- Be published on PyPI.
+- Say near the top of its README that it's built on ``amazon-orders``, with a link to these docs.
+- Be tested against real pages saved from the Amazon site and language it reads (anonymized), not generated ones.
+- Run an integration test against the live site at least weekly, and keep it passing.
+
+Once it does, `request a link <https://github.com/alexdlaird/amazon-orders/issues/new?template=new-language.yml>`_ and
+we'll add it. A listed package stays listed while it's maintained: its integration run keeps passing, and issues about
+it get a response. If its integration run stays broken, or an issue goes unanswered, for more than 30 days, we'll pause
+the listing until it's back on track.
 
 If something your language package needs to override isn't exposed, please `open an issue`_ or a
 `pull request <https://github.com/alexdlaird/amazon-orders/compare>`_.
