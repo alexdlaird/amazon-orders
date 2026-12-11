@@ -3,7 +3,7 @@
 import logging
 import re
 from datetime import date
-from typing import Optional, Type, TypeVar, Union
+from typing import List, Optional, Type, TypeVar, Union
 
 from bs4 import Tag
 
@@ -42,6 +42,8 @@ class Transaction(Parsable):
         self.is_refund: bool = self.grand_total > 0
         #: The Transaction Order number, or ``None`` when the row carries no Order number.
         self.order_number: Optional[str] = self.safe_parse(self._parse_order_number)
+        #: All Order numbers covered by this Transaction, in order of appearance.
+        self.order_numbers: List[str] = self.safe_parse(self._parse_order_numbers) or []
         #: The Transaction Order details link.
         self.order_details_link: Optional[str] = self.safe_parse(self._parse_order_details_link)
         #: The Transaction seller name, or ``None`` when the row carries none.
@@ -56,7 +58,8 @@ class Transaction(Parsable):
                     payment_method_last_4: Optional[str] = None,
                     order_number: Optional[str] = None,
                     order_details_link: Optional[str] = None,
-                    seller: Optional[str] = None) -> TransactionEntity:
+                    seller: Optional[str] = None,
+                    order_numbers: Optional[List[str]] = None) -> TransactionEntity:
         """
         Build a Transaction from values already read off the page, for an Amazon site that renders its
         Transactions as data rather than HTML (for instance, as embedded JSON). :attr:`is_refund`, and a
@@ -82,7 +85,14 @@ class Transaction(Parsable):
         transaction.payment_method_last_4 = payment_method_last_4 or transaction._parse_payment_method_last_4()
         transaction.grand_total = grand_total
         transaction.is_refund = grand_total > 0
-        transaction.order_number = order_number
+        nums: List[str] = []
+        for raw_num in (order_numbers or []):
+            if raw_num and raw_num not in nums:
+                nums.append(raw_num)
+        if order_number and order_number not in nums:
+            nums.insert(0, order_number)
+        transaction.order_numbers = nums
+        transaction.order_number = order_number or (nums[0] if nums else None)
         transaction.order_details_link = order_details_link or transaction._order_details_link_fallback()
         transaction.seller = seller
 
@@ -109,6 +119,21 @@ class Transaction(Parsable):
 
         return value
 
+    def _parse_order_numbers(self) -> List[str]:
+        from amazonauth.util import select
+
+        nums: List[str] = [self.order_number] if self.order_number else []
+        selectors = [self.config.selectors.FIELD_TRANSACTION_ORDER_NUMBER_SELECTOR]
+        seller_sel = self.config.selectors.FIELD_TRANSACTION_SELLER_NAME_SELECTOR
+        if seller_sel and seller_sel not in selectors:
+            selectors.append(seller_sel)
+        for sel in selectors:
+            for tag in select(self.parsed, sel):
+                parsed_num = self.config.constants.parse_order_number(tag.text.strip())
+                if parsed_num and parsed_num not in nums:
+                    nums.append(parsed_num)
+        return nums
+
     def _parse_order_number(self) -> Optional[str]:
         value = self.simple_parse(self.config.selectors.FIELD_TRANSACTION_ORDER_NUMBER_SELECTOR)
 
@@ -134,7 +159,11 @@ class Transaction(Parsable):
     def _parse_seller(self) -> Optional[str]:
         value = self.simple_parse(self.config.selectors.FIELD_TRANSACTION_SELLER_NAME_SELECTOR)
 
-        if value and value == self.order_number:
+        if value and (
+            value == self.order_number
+            or value in self.order_numbers
+            or self.config.constants.parse_order_number(value)
+        ):
             return None
 
         return value
