@@ -93,7 +93,9 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install jpeg
-        run: sudo apt-get install -y libjpeg-dev zlib1g-dev
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libjpeg-dev zlib1g-dev
       - name: Verify WAF solver secret is set
         if: ${{ inputs.use_waf_solver || github.event_name == 'schedule' }}
         run: |
