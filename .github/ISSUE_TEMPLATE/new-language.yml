@@ -24,7 +24,11 @@ body:
       required: true
     - label: An integration test runs against the live site at least weekly, and it is passing
       required: true
-    - label: I will maintain the package, keeping its integration run passing and responding to issues as Amazon changes the site
+    - label: The package is open source and under an OSI-approved license
+      required: true
+    - label: The package requires `amazon-orders` up to its next major version
+      required: true
+    - label: I will maintain the package, keeping its integration run passing, supporting each new major version of `amazon-orders`, and responding to issues as Amazon changes the site
       required: true
 
 - type: input

@@ -3,8 +3,9 @@
 import logging
 import re
 from datetime import date
-from typing import Optional, Type, TypeVar, Union
+from typing import List, Optional, Type, TypeVar, Union
 
+from amazonauth.util import select
 from bs4 import Tag
 
 from amazonorders.conf import AmazonOrdersConfig
@@ -40,9 +41,13 @@ class Transaction(Parsable):
         self.grand_total: float = self.safe_parse(self._parse_grand_total)
         #: The Transaction was a refund or not.
         self.is_refund: bool = self.grand_total > 0
-        #: The Transaction Order number, or ``None`` when the row carries no Order number.
+        #: The Transaction Order number, the first of :attr:`order_numbers`, or ``None`` when the row carries no Order
+        #: number.
         self.order_number: Optional[str] = self.safe_parse(self._parse_order_number)
-        #: The Transaction Order details link.
+        #: The Transaction Order numbers, in page order. More than one when Amazon combines several Orders in one
+        #: Transaction.
+        self.order_numbers: List[str] = self.safe_parse(self._parse_order_numbers) or []
+        #: The Transaction Order details link, for the first of :attr:`order_numbers`.
         self.order_details_link: Optional[str] = self.safe_parse(self._parse_order_details_link)
         #: The Transaction seller name, or ``None`` when the row carries none.
         self.seller: Optional[str] = self.safe_parse(self._parse_seller)
@@ -56,7 +61,8 @@ class Transaction(Parsable):
                     payment_method_last_4: Optional[str] = None,
                     order_number: Optional[str] = None,
                     order_details_link: Optional[str] = None,
-                    seller: Optional[str] = None) -> TransactionEntity:
+                    seller: Optional[str] = None,
+                    order_numbers: Optional[List[str]] = None) -> TransactionEntity:
         """
         Build a Transaction from values already read off the page, for an Amazon site that renders its
         Transactions as data rather than HTML (for instance, as embedded JSON). :attr:`is_refund`, and a
@@ -69,7 +75,8 @@ class Transaction(Parsable):
         :param payment_method: The Transaction payment method, with any masked digits (e.g. ``Visa ****1234``).
         :param payment_method_last_4: The payment method's last digits, if the page gives them separately from
             :attr:`payment_method`.
-        :param order_number: The Transaction Order number.
+        :param order_number: The Transaction Order number, when the page gives only one.
+        :param order_numbers: The Transaction Order numbers, in page order. :attr:`order_number` is the first.
         :param order_details_link: The Transaction Order details link.
         :param seller: The Transaction seller name.
         :return: The Transaction.
@@ -82,7 +89,8 @@ class Transaction(Parsable):
         transaction.payment_method_last_4 = payment_method_last_4 or transaction._parse_payment_method_last_4()
         transaction.grand_total = grand_total
         transaction.is_refund = grand_total > 0
-        transaction.order_number = order_number
+        transaction.order_number = order_numbers[0] if order_numbers else order_number
+        transaction.order_numbers = order_numbers or ([order_number] if order_number else [])
         transaction.order_details_link = order_details_link or transaction._order_details_link_fallback()
         transaction.seller = seller
 
@@ -109,6 +117,15 @@ class Transaction(Parsable):
 
         return value
 
+    def _parse_order_numbers(self) -> List[str]:
+        order_numbers: List[str] = []
+        for tag in select(self.parsed, self.config.selectors.FIELD_TRANSACTION_ORDER_NUMBER_SELECTOR):
+            order_number = self.config.constants.parse_order_number(tag.text)
+            if order_number and order_number not in order_numbers:
+                order_numbers.append(order_number)
+
+        return order_numbers
+
     def _parse_order_number(self) -> Optional[str]:
         value = self.simple_parse(self.config.selectors.FIELD_TRANSACTION_ORDER_NUMBER_SELECTOR)
 
@@ -132,12 +149,12 @@ class Transaction(Parsable):
         return order_number
 
     def _parse_seller(self) -> Optional[str]:
-        value = self.simple_parse(self.config.selectors.FIELD_TRANSACTION_SELLER_NAME_SELECTOR)
+        for tag in select(self.parsed, self.config.selectors.FIELD_TRANSACTION_SELLER_NAME_SELECTOR):
+            value = tag.text.strip()
+            if value and not self.config.constants.parse_order_number(value):
+                return value
 
-        if value and value == self.order_number:
-            return None
-
-        return value
+        return None
 
     def _parse_order_details_link(self) -> Optional[str]:
         value = self.simple_parse(self.config.selectors.FIELD_TRANSACTION_ORDER_LINK_SELECTOR, attr_name="href")

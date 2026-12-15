@@ -210,11 +210,14 @@ To be listed in `Available Language Packages`_, a language package must:
 - Say near the top of its README that it's built on ``amazon-orders``, with a link to these docs.
 - Be tested against real pages saved from the Amazon site and language it reads (anonymized), not generated ones.
 - Run an integration test against the live site at least weekly, and keep it passing.
+- Be open source and under an `OSI-approved <https://opensource.org/licenses>`_ license, so anyone can audit it.
+- Require ``amazon-orders`` up to its next major version (e.g. ``amazon-orders>=5.3.0,<6``).
 
 Once it does, `request a link <https://github.com/alexdlaird/amazon-orders/issues/new?template=new-language.yml>`_ and
-we'll add it. A listed package stays listed while it's maintained: its integration run keeps passing, and issues about
-it get a response. If its integration run stays broken, or an issue goes unanswered, for more than 30 days, we'll pause
-the listing until it's back on track.
+we'll add it. A listed package stays listed while it's maintained: its integration run keeps passing, it supports each
+new major version of ``amazon-orders``, and issues about it get a response. If any of those lapses for more than 30
+days, we'll pause the listing until it's back on track. Listing is at our discretion, so we may also decline or remove a
+listing for other reasons, such as a package that puts its users' accounts at risk.
 
 If something your language package needs to override isn't exposed, please `open an issue`_ or a
 `pull request <https://github.com/alexdlaird/amazon-orders/compare>`_.

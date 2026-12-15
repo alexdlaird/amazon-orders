@@ -9,6 +9,7 @@ set -euo pipefail
 
 NAMESPACE=vpn
 CONFIG_PATH=/etc/wireguard/wg0.conf
+STRIPPED_CONFIG_PATH=/etc/wireguard/wg0.stripped.conf
 
 if [ -z "${WIREGUARD_CONFIG:-}" ]; then
     echo "::error::VPN enabled but VPN_WIREGUARD_CONFIG is empty. Set the VPN_WIREGUARD_CONFIG repo secret or disable the toggle."
@@ -52,7 +53,9 @@ sudo chmod 600 "${CONFIG_PATH}"
 sudo ip netns add "${NAMESPACE}"
 sudo ip link add wg0 type wireguard
 sudo ip link set wg0 netns "${NAMESPACE}"
-sudo wg-quick strip "${CONFIG_PATH}" | in_vpn wg setconf wg0 /dev/stdin
+sudo wg-quick strip "${CONFIG_PATH}" | sudo tee "${STRIPPED_CONFIG_PATH}" > /dev/null
+sudo chmod 600 "${STRIPPED_CONFIG_PATH}"
+in_vpn wg setconf wg0 "${STRIPPED_CONFIG_PATH}"
 for address in ${ADDRESSES}; do
     sudo ip -n "${NAMESPACE}" address add "${address}" dev wg0
 done

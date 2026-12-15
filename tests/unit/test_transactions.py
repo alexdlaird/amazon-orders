@@ -627,6 +627,86 @@ class TestTransactions(UnitTestCase):
             },
         )
 
+    def test_multi_order_nextjs_transaction_preserves_all_order_numbers(self):
+        # GIVEN
+        page = TransactionsPage(self.test_config)
+        base_url = "https://www.amazon.com/gp/css/summary/edit.html?orderID="
+        transaction_list = [
+            {
+                "formattedAmount": "-€40.00",
+                "formattedDate": "Apr 14, 2026",
+                "orderData": [
+                    {
+                        "orderDisplayString": "Order #100-0000001-0000001",
+                        "orderDetailsUrl": f"{base_url}100-0000001-0000001",
+                    },
+                    {
+                        "orderDisplayString": "Order #100-0000001-0000002",
+                        "orderDetailsUrl": f"{base_url}100-0000001-0000002",
+                    },
+                    {
+                        "orderDisplayString": "Order #100-0000001-0000003",
+                        "orderDetailsUrl": f"{base_url}100-0000001-0000003",
+                    },
+                ],
+                "statementDescriptor": "Order #100-0000001-0000002",
+                "paymentMethodDisplayStringData": {
+                    "paymentMethodName": "Mastercard/EuroCard",
+                    "paymentMethodNumber": {"prefix": "••••", "lastDigits": "1111"},
+                },
+            }
+        ]
+
+        # WHEN
+        transactions = page._parse_transaction_list(transaction_list)
+
+        # THEN
+        self.assertEqual(1, len(transactions))
+        transaction = transactions[0]
+        self.assertEqual("100-0000001-0000001", transaction.order_number)
+        self.assertEqual(["100-0000001-0000001", "100-0000001-0000002", "100-0000001-0000003"],
+                         transaction.order_numbers)
+        self.assertIsNone(transaction.seller)
+
+    def test_multi_order_html_transaction_parses_all_order_numbers_and_ignores_order_in_seller(self):
+        # GIVEN
+        with open(os.path.join(self.RESOURCES_DIR, "transactions", "get-transactions-snippet.html"), "r",
+                  encoding="utf-8") as f:
+            html = f.read().replace("AMZN Mktp CA", "Order #100-0000001-0000002", 1)
+
+        # WHEN
+        transactions = self.amazon_transactions.parse_transactions(html, self.test_config)
+
+        # THEN
+        transaction = transactions[0]
+        self.assertEqual(["123-4567890-1234567", "100-0000001-0000002"], transaction.order_numbers)
+        self.assertEqual("123-4567890-1234567", transaction.order_number)
+        self.assertIsNone(transaction.seller)
+
+    def test_from_fields_order_number_only(self):
+        # GIVEN
+        order_number = "100-0000001-0000001"
+
+        # WHEN
+        transaction = Transaction.from_fields(self.test_config, datetime.date(2026, 4, 14), -20.0,
+                                              order_number=order_number)
+
+        # THEN
+        self.assertEqual("100-0000001-0000001", transaction.order_number)
+        self.assertEqual(["100-0000001-0000001"], transaction.order_numbers)
+
+    def test_from_fields_order_numbers(self):
+        # GIVEN
+        order_numbers = ["100-0000001-0000001", "100-0000001-0000002"]
+
+        # WHEN
+        transaction = Transaction.from_fields(self.test_config, datetime.date(2026, 4, 14), -40.0,
+                                              order_numbers=order_numbers)
+
+        # THEN
+        self.assertEqual("100-0000001-0000001", transaction.order_number)
+        self.assertEqual(["100-0000001-0000001", "100-0000001-0000002"], transaction.order_numbers)
+
     def given_two_transaction_pages_exist(self):
         responses_added = []
         for html_file in ["transactions-with-next-page.html", "transactions-in-progress.html"]:
