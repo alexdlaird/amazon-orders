@@ -58,7 +58,9 @@ jobs:
           python-version: "3.13"
 
       - name: Install jpeg
-        run: sudo apt-get install -y libjpeg-dev zlib1g-dev
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libjpeg-dev zlib1g-dev
 
       - name: Build package
         run: make local
