@@ -4,7 +4,9 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/alexdlaird/amazon-orders/compare/6.0.2...HEAD)
+## [Unreleased](https://github.com/alexdlaird/amazon-orders/compare/6.0.3...HEAD)
+
+## [6.0.3](https://github.com/alexdlaird/amazon-orders/compare/6.0.2...6.0.3) - 2026-12-15
 
 ### Added
 
