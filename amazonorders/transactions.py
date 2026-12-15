@@ -166,17 +166,16 @@ class TransactionsPage:
             order_data: Dict[str, Any] = next(iter(order_data_list), {})
             order_numbers: List[str] = []
             for entry in order_data_list:
-                num = config.constants.parse_order_number((entry or {}).get("orderDisplayString") or "")
-                if num and num not in order_numbers:
-                    order_numbers.append(num)
+                order_number = config.constants.parse_order_number(entry.get("orderDisplayString") or "")
+                if order_number and order_number not in order_numbers:
+                    order_numbers.append(order_number)
             payment_method_data = transaction_data.get("paymentMethodDisplayStringData") or {}
             payment_method_name = payment_method_data.get("paymentMethodName")
             last_digits = (payment_method_data.get("paymentMethodNumber") or {}).get("lastDigits")
             payment_method = f"{payment_method_name} ****{last_digits}" if payment_method_name and last_digits \
                 else payment_method_name
-            order_number = order_numbers[0] if order_numbers else None
             seller = transaction_data.get("statementDescriptor")
-            if seller and (seller in order_numbers or config.constants.parse_order_number(seller)):
+            if seller and config.constants.parse_order_number(seller):
                 seller = None
 
             transactions.append(config.transaction_cls.from_fields(
@@ -185,7 +184,6 @@ class TransactionsPage:
                 grand_total,
                 payment_method=payment_method,
                 payment_method_last_4=last_digits,
-                order_number=order_number,
                 order_numbers=order_numbers,
                 order_details_link=order_data.get("orderDetailsUrl"),
                 seller=seller))

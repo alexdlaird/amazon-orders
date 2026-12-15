@@ -114,14 +114,11 @@ jobs:
           echo "auth_forms_classes:" >> tests/.integration-config/config.yml
           # PlaywrightAcicForm handles the ACIC challenge silently via headless browser.
           echo "  - amazonauth.contrib.browser.playwright.PlaywrightAcicForm" >> tests/.integration-config/config.yml
-          if [[ "$USE_WAF_SOLVER" != "true" && "$EVENT_NAME" != "schedule" ]]; then
-            # PlaywrightJSAuthForm is a best-effort fallback for the JS bot page when no
-            # paid WAF solver is configured. On schedule, CapSolverWafForm handles this.
-            echo "  - amazonauth.contrib.browser.playwright.PlaywrightJSAuthForm" >> tests/.integration-config/config.yml
-          fi
           if [[ "$USE_WAF_SOLVER" == "true" || "$EVENT_NAME" == "schedule" ]]; then
             echo "  - amazonauth.contrib.waf.capsolver.CapSolverWafForm" >> tests/.integration-config/config.yml
           fi
+          # PlaywrightJSAuthForm handles the JavaScript pages no WAF solver can, like "Verifying browser capabilities".
+          echo "  - amazonauth.contrib.browser.playwright.PlaywrightJSAuthForm" >> tests/.integration-config/config.yml
       - name: Install WAF solver extras
         if: ${{ inputs.use_waf_solver || github.event_name == 'schedule' }}
         run: make install install-waf
