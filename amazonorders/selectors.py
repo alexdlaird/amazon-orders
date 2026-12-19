@@ -314,7 +314,9 @@ class Selectors(AuthSelectors):
     INVOICE_PDF_ENTITY_SELECTOR = ["ul.invoice-list a[href*='/documents/download/']",
                                    "a[href*='/documents/download/']"]
     INVOICE_ORDER_SUMMARY_ENTITY_SELECTOR = ["ul.invoice-list a[href*='/gp/css/summary/print.html']",
-                                             "a[href*='/gp/css/summary/print.html']"]
+                                             "ul.invoice-list a[href*='/your-orders/order-details/printable']",
+                                             "a[href*='/gp/css/summary/print.html']",
+                                             "a[href*='/your-orders/order-details/printable']"]
     #: Matched case-insensitively in a document's name, e.g. "Credit note 1", to tell a credit note from an invoice.
     FIELD_INVOICE_PDF_CREDIT_NOTE_TEXT = "Credit note"
     #: The name given to the Printable Order Summary when an Order has no invoice list to read it from.
