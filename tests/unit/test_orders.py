@@ -2214,6 +2214,24 @@ class TestOrders(UnitTestCase):
                          [(invoice.name, invoice.format, invoice.link, invoice.order_number) for invoice in invoices])
 
     @responses.activate
+    def test_get_invoices_empty_invoice_list_falls_back_to_order_summary(self):
+        # GIVEN
+        self.amazon_session.is_authenticated = True
+        summary_url = f"{self.test_config.constants.ORDER_INVOICE_URL}?orderID=112-0000000-0000001"
+        responses.add(responses.GET, self.test_config.constants.INVOICES_URL,
+                      body='<ul class="invoice-list"></ul>', status=200)
+        with open(os.path.join(self.RESOURCES_DIR, "invoices", "get-invoice.html"), "r", encoding="utf-8") as f:
+            summary_resp = responses.add(responses.GET, summary_url, body=f.read(), status=200)
+
+        # WHEN
+        invoices = self.amazon_orders.get_invoices("112-0000000-0000001")
+
+        # THEN
+        self.assertEqual(1, summary_resp.call_count)
+        self.assertEqual([("Printable Order Summary", "html", summary_url, "112-0000000-0000001")],
+                         [(invoice.name, invoice.format, invoice.link, invoice.order_number) for invoice in invoices])
+
+    @responses.activate
     def test_get_invoices_session_expires(self):
         # GIVEN
         self.amazon_session.is_authenticated = True

@@ -387,7 +387,9 @@ class AmazonOrders:
         if status_code != 400 and not 500 <= status_code < 600:
             self.amazon_session.check_response(invoices_response)
             if invoices_response.response.url.startswith(constants.INVOICES_URL):
-                return self._parse_invoices(invoices_response.parsed, self.config, order_id)
+                invoices = self._parse_invoices(invoices_response.parsed, self.config, order_id)
+                if invoices:
+                    return invoices
 
         logger.debug(f"Order {order_id} has no invoice list (status {status_code}), so its Printable Order Summary is "
                      f"requested directly.")
