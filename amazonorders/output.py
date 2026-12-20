@@ -173,6 +173,9 @@ Order #{order_number}
             order_str += f"\n  Total Before Tax: {self.config.constants.format_currency(order.total_before_tax)}"
         if order.estimated_tax:
             order_str += f"\n  Estimated Tax: {self.config.constants.format_currency(order.estimated_tax)}"
+        for refund in order.refunds:
+            amount = self.config.constants.format_currency(refund.amount)
+            order_str += f"\n  Refund completed {refund.completed_date}: {amount}"
         if order.refund_total:
             order_str += f"\n  Refund Total: {self.config.constants.format_currency(order.refund_total)}"
 
@@ -319,7 +322,13 @@ Order #{order_number}
                     row[f"{field}_{nested_field}"] = nested_value
             elif isinstance(value, list):
                 row[f"{field}_count"] = len(value)
-                row[field] = self.CSV_LIST_DELIMITER.join(self._csv_summary(item) for item in value)
+                if field == "refunds" and all(isinstance(item, dict) and "completed_date" in item
+                                              and isinstance(item.get("amount"), (int, float)) for item in value):
+                    row[field] = self.CSV_LIST_DELIMITER.join(
+                        f"{refund['completed_date']} {self.config.constants.format_currency(refund['amount'])}"
+                        for refund in value)
+                else:
+                    row[field] = self.CSV_LIST_DELIMITER.join(self._csv_summary(item) for item in value)
             elif isinstance(value, str):
                 row[field] = self._single_line(value)
             else:

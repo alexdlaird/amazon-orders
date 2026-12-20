@@ -41,6 +41,7 @@ class Constants(AuthConstants):
     ##########################################################################
 
     ORDER_HISTORY_URL = f"{AuthConstants.BASE_URL}/your-orders/orders"
+    REFUND_STATUS_ROUTE = "/spr/returns/prep"
     ORDER_DETAILS_URL = f"{AuthConstants.BASE_URL}/gp/your-account/order-details"
     ORDER_INVOICE_URL = f"{AuthConstants.BASE_URL}/gp/css/summary/print.html"
     HISTORY_FILTER_QUERY_PARAM = "timeFilter"

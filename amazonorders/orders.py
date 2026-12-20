@@ -5,7 +5,7 @@ import concurrent.futures
 import datetime
 import logging
 from typing import Any, Callable, Dict, List, Optional, Tuple
-from urllib.parse import parse_qs, quote, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 
 from amazonauth.util import AmazonSessionResponse, select, select_one
 from bs4 import BeautifulSoup, Tag
@@ -16,6 +16,7 @@ from amazonorders.entity.family_member import FamilyMember
 from amazonorders.entity.invoice import Invoice
 from amazonorders.entity.order import Order
 from amazonorders.entity.order_search_result import OrderSearchResult
+from amazonorders.entity.refund_status import RefundStatus
 from amazonorders.entity.tracking import Tracking
 from amazonorders.exception import (
     AmazonOrdersEncryptedPageError,
@@ -227,6 +228,70 @@ class AmazonOrders:
         error_tag = select_one(parsed, error_selector)
 
         return " ".join(error_tag.get_text(" ").split()) if error_tag else None
+
+    @staticmethod
+    def parse_refund_status(html: str,
+                            config: AmazonOrdersConfig,
+                            order: Order) -> RefundStatus:
+        """
+        Parse a saved status page, matching its product against the supplied Order's items.
+        The caller is responsible for pairing the page with the correct Order.
+        """
+        return RefundStatus(BeautifulSoup(html, config.bs4_parser), config,
+                            (item.asin for item in order.items if item.asin))
+
+    def get_refund_statuses(self, order: Order) -> List[RefundStatus]:
+        """
+        Fetch the linked return/refund status pages for a full Order, one GET per distinct
+        combination of contract, return and optional item. Does not modify the Order or infer refunds
+        from payment methods.
+        """
+        if not self.amazon_session.is_authenticated:
+            raise AmazonOrdersError("Call AmazonSession.login() to authenticate first.")
+        if not order.full_details or not getattr(order, "parsed", None) or not order.order_number:
+            raise AmazonOrdersError("A full Order with its original page and order number is required.")
+
+        return [self._fetch_refund_status(url, order) for url in self._refund_status_links(order)]
+
+    def _fetch_refund_status(self, url: str, order: Order) -> RefundStatus:
+        response = self.amazon_session.get(url, allow_redirects=False)
+        if 300 <= response.response.status_code < 400:
+            raise AmazonOrdersError("Amazon redirected the refund status request. Check your session.")
+        self.amazon_session.check_response(response)
+        return RefundStatus(response.parsed, self.config, (item.asin for item in order.items if item.asin))
+
+    def _refund_status_links(self, order: Order) -> List[str]:
+        # Validate the entire batch before making any requests.
+        links: Dict[Tuple[str, Optional[str], str], str] = {}
+        for tag in order.parsed.select(self.config.selectors.REFUND_STATUS_LINK_SELECTOR):
+            if " ".join(tag.stripped_strings) != self.config.selectors.REFUND_STATUS_LINK_TEXT:
+                continue
+            url = urljoin(self.config.constants.ORDER_DETAILS_URL, str(tag["href"]))
+            links.setdefault(self._refund_status_key(url, order), url)
+        return list(links.values())
+
+    def _refund_status_key(self, url: str, order: Order) -> Tuple[str, Optional[str], str]:
+        parts = urlsplit(url)
+        query = parse_qs(parts.query, keep_blank_values=True)
+        constants = self.config.constants
+        if (parts.scheme != "https" or parts.netloc != urlsplit(constants.ORDER_DETAILS_URL).netloc or
+                parts.path != constants.REFUND_STATUS_ROUTE or query.get("orderId") != [order.order_number]):
+            raise AmazonOrdersError("Unexpected refund status link for this Order.")
+        return self._refund_status_ids(query)
+
+    @staticmethod
+    def _refund_status_ids(query: Dict[str, List[str]]) -> Tuple[str, Optional[str], str]:
+        # Contract-level links omit itemId. Amazon can leave rmaId blank in either format.
+        contracts = query.get("contractId", [])
+        items = query.get("itemId")
+        returns = query.get("rmaId", [])
+        if len(contracts) != 1 or not contracts[0] or len(returns) != 1:
+            raise AmazonOrdersError("Incomplete refund status link.")
+        if items is None:
+            return contracts[0], None, returns[0]
+        if len(items) != 1 or not items[0]:
+            raise AmazonOrdersError("Incomplete refund status link.")
+        return contracts[0], items[0], returns[0]
 
     @classmethod
     def parse_tracking(cls,

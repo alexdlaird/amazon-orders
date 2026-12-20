@@ -24,6 +24,9 @@ _DISPLAY_METHODS = {"__repr__", "__str__"}
 _PLUMBING_LITERALS = {
     "", "\n", "\x00", " ", " ****", " - ", " - (redirected) ", "&", "']", ", ", ".", "/",
     "a", "balance",
+    # Refund URL components, named regex captures and normalized destination types.
+    "review", "asins", "https", "orderId", "contractId", "itemId", "rmaId", "amount",
+    "digits", "card", "amazon_balance",
     "/(?:dp|gp/product|product)/([A-Z0-9]{10})(?:[/?]|$)", ": ", "://", "=", "?", "?transactionTag=",
     ".cookies-", ".tmp", "Accept", "Content-Type", "GET", "GetTransactions", "POST",
     "Referer", "\\*+(\\d+)$", "\\*\\s*(\\d+)", "^\\s*{count}\\s*$", "_parse_", "aa-challenge-page-captcha-container",
@@ -161,6 +164,26 @@ class TestLocalization(UnitTestCase):
         expected = AmazonOrders.parse_orders(html, self.test_config)
         self.assertEqual([o.grand_total for o in expected], [o.grand_total for o in orders])
         self.assertFalse([call for call in parse_currency.call_args_list if "officia" in str(call.args[1]).lower()])
+
+    def test_example_language_package_parses_completed_refund(self):
+        # GIVEN
+        html = self.given_resource("orders", "order-details-112-2961628-4757846.html")
+        translated = self._translate(html, {"Grand Total": "Nostrud", "Refund: Completed": "Lorem: Ipsum"})
+        translated = re.sub(r"2 Duis 2020\s+-\s+\$76\.11", "2 Duis 2020 / 76,11 €", translated)
+
+        # WHEN
+        order = AmazonOrders.parse_order(translated, self.example_config)
+
+        # THEN
+        self.assertEqual([{"completed_date": "2020-11-02", "amount": 76.11}], order.to_dict()["refunds"])
+
+    def test_example_language_package_parses_status_breakdown(self):
+        html = self.given_resource("orders", "order-details-112-2961628-4757846.html")
+        order = AmazonOrders.parse_order(html, self.test_config)
+        status = AmazonOrders.parse_refund_status("<span>12,34 € lorem ipsum 0012</span>",
+                                                  self.example_config, order)
+        self.assertEqual(12.34, status.amount)
+        self.assertEqual("0012", status.payment_method_last_4)
 
     def test_example_language_package_parses_translated_transactions(self):
         # GIVEN

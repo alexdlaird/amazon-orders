@@ -232,6 +232,10 @@ class Selectors(AuthSelectors):
     # Some sites (e.g. amazon.es in English) label it "VAT" alone, which "Total before VAT" also contains
     FIELD_ORDER_ESTIMATED_TAX_LABELS = ["estimated tax", "tax collected", "estimated vat", re.compile(r"^\s*vat\b")]
     FIELD_ORDER_REFUND_TOTAL_LABELS = ["refund total"]
+    FIELD_ORDER_REFUND_ROW_SELECTOR = ".a-expander-content > .a-row > span.a-text-bold"
+    FIELD_ORDER_COMPLETED_REFUND_PREFIX = "Refund: Completed"
+    # Capture a complete date and a single amount, excluding any trailing payment or charge text.
+    FIELD_ORDER_REFUND_REGEX = r"([A-Za-z]+ [0-9]{1,2}, [0-9]{4}) - (\$(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)\.[0-9]{2})"
     FIELD_ORDER_MULTIBUY_DISCOUNT_LABELS = ["multibuy discount"]
     FIELD_ORDER_AMAZON_DISCOUNT_LABELS = ["amazon discount"]
     FIELD_ORDER_GIFT_CARD_LABELS = ["gift card amount", "gift card"]
@@ -243,6 +247,15 @@ class Selectors(AuthSelectors):
     FIELD_ORDER_ITEM_COUNT_SELECTOR = ["div.a-fixed-left-grid-col.a-col-right span",
                                        "span"]
     FIELD_ORDER_ITEM_COUNT_REGEX = r"{count}\s+items?\s+in this purchase"
+
+    # Return/refund status pages
+    REFUND_STATUS_LINK_SELECTOR = "a[href]"
+    REFUND_STATUS_LINK_TEXT = "View return/refund status"
+    REFUND_PRODUCT_SELECTOR = "a[href*='asins=']"
+    REFUND_DESTINATION_LINE_REGEX = r"\$[0-9,.]+ to your .+"
+    REFUND_DESTINATION_REGEX = (r"(?P<amount>\$(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)\.[0-9]{2}) to your "
+                                r"(?:Amazon Balance|(?:Visa|Mastercard|MasterCard|American Express|Discover) "
+                                r"ending in (?P<digits>[0-9]{4}))")
 
     #####################################
     # CSS selectors for Shipment fields

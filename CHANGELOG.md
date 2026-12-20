@@ -6,6 +6,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased](https://github.com/alexdlaird/amazon-orders/compare/6.0.4...HEAD)
 
+### Added
+
+- Optional `AmazonOrders.get_refund_statuses(order)` and offline `parse_refund_status` read product and destination details from supported US return/refund pages.
+- `Order.refunds` lists the date and amount of each completed refund shown in the order details. JSON and YAML orders include a `refunds` list. Order CSV output gains `refunds_count` and `refunds` columns.
+
 ## [6.0.4](https://github.com/alexdlaird/amazon-orders/compare/6.0.3...6.0.4) - 2026-12-20
 
 ### Fixed

@@ -106,6 +106,55 @@ to the ``orders`` CLI command), since by default it is ``False`` (enabling it sl
 request for each order is necessary). Have a look at the :class:`~amazonorders.entity.order.Order` entity's docs to see
 what fields are only populated with full details.
 
+Returns and refunds
+~~~~~~~~~~~~~~~~~~~
+
+A shipment can say ``Return complete`` or ``Refunded`` in its ``delivery_status``. A refund can
+also be issued without requiring a return. To read completed refunds from the transaction
+section of an order's details page, use the order's ``refunds`` list.
+
+.. code:: python
+
+    order = amazon_orders.get_order(order_number)
+    for refund in order.refunds:
+        print(refund.completed_date, refund.amount)
+
+The default parser recognizes the US ``Refund: Completed`` layout. An empty list means no
+completed rows were parsed. When a recognized completed row cannot be read, ``refunds`` appears
+in ``order.parse_failures`` and the other parsed rows remain available. This includes rows using
+the same English heading with an unsupported currency. Amazon sometimes shows only ``refund_total``, and the visible rows
+may cover only part of it. Do not add the rows to the total or assign them to particular
+items based on shipment status.
+
+Return and refund status pages
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+On Amazon US, a full order may link to a separate status page for each return.
+Only the following optional call visits those pages. It makes one request per distinct
+combination of contract, return ID and optional item ID, in link order. Some links
+identify only the contract and have a blank return ID. Regular order fetching is unchanged.
+
+.. code:: python
+
+    order = amazon_orders.get_order(order_number)
+    for status in amazon_orders.get_refund_statuses(order):
+        print(status.asin, status.amount, status.destination)
+
+The product identifier comes from a product review link and must match an ordered product.
+It does not identify a particular unit or prove Amazon received a physical return.
+The English US breakdown may show a card (with ``payment_method_last_4``) or
+``amazon_balance``. Missing, split or unrecognized details can leave fields set to
+``None``. Identical lines on one page are treated as repeated display of the same
+amount. A contract link and an item link can describe the same refund. Each has
+its own result, so don't sum the results to calculate a refund total. Never add these
+amounts to ``order.refunds`` or ``order.refund_total``. They may cover only part of an
+order's refund and do not confirm a bank deposit.
+
+An empty list means no recognized status links were found. Older links to a returns
+cart, mismatched orders and redirects raise an error. Keep debug logging off for
+private pages. To parse saved HTML locally use
+``AmazonOrders.parse_refund_status(html, config, order)`` with its corresponding order.
+
 Command Line Usage
 ------------------
 
