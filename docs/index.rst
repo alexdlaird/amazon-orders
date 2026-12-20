@@ -30,6 +30,8 @@ Amazon Orders - A Python library (and CLI) for Amazon order history, line items,
 
    .. image:: https://img.shields.io/pypi/v/amazon-orders
       :target: https://pypi.org/project/amazon-orders
+   .. image:: https://img.shields.io/pypi/dm/amazon-orders
+      :target: https://pypistats.org/packages/amazon-orders
    .. image:: https://img.shields.io/pypi/pyversions/amazon-orders.svg
       :target: https://pypi.org/project/amazon-orders
    .. image:: https://img.shields.io/codecov/c/github/alexdlaird/amazon-orders
@@ -39,7 +41,7 @@ Amazon Orders - A Python library (and CLI) for Amazon order history, line items,
    .. image:: https://img.shields.io/readthedocs/amazon-orders
       :target: https://amazon-orders.readthedocs.io
    .. image:: https://img.shields.io/github/license/alexdlaird/amazon-orders
-      :target: https://github.com/alexdlaird/amazon-orders
+      :target: https://github.com/alexdlaird/amazon-orders/blob/main/LICENSE
 
 ``amazon-orders`` is an unofficial library that provides a Python API (and CLI) for Amazon order history, line items, and transactions.
 Signing in to Amazon is handled by |amazon-auth|_, the authentication package
@@ -186,7 +188,8 @@ environment variables ``amazon-orders`` looks for are:
 Any other config value can be set the same way, as ``AMAZON_<KEY>`` (see :class:`~amazonorders.conf.AmazonOrdersConfig`).
 
 A configured username also applies to ``amazon-orders login --browser``: it's filled in and submitted for you, so the
-browser opens on Amazon's password or passkey step. The browser never fills in your password.
+browser opens on Amazon's password or passkey step. That browser never fills in your password: you type it on
+Amazon's own page.
 
 Handling Challenges
 -------------------

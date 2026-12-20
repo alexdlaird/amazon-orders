@@ -65,6 +65,16 @@ class TestInvoice(UnitTestCase):
         self.assertEqual([("Printable Order Summary", "html")],
                          [(invoice.name, invoice.format) for invoice in invoices])
 
+    def test_parse_invoices_order_summary_order_details_link(self):
+        # WHEN
+        html = self.given_invoice_list("invoice-pdfs-printable-order-details.html")
+        invoices = AmazonOrders.parse_invoices(html, self.test_config, order_number="113-0000000-0000001")
+
+        # THEN
+        self.assertEqual([("Printable Order Summary", "html")],
+                         [(invoice.name, invoice.format) for invoice in invoices])
+        self.assertIn("/your-orders/order-details/printable?orderID=113-0000000-0000001", invoices[0].link)
+
     def test_invoice_without_name_or_link(self):
         # WHEN
         invoice = Invoice(BeautifulSoup("<a> </a>", "html.parser").a, self.test_config)
