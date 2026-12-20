@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased](https://github.com/alexdlaird/amazon-orders/compare/6.0.3...HEAD)
 
+### Fixed
+
+- `AmazonOrders.get_invoices()` includes the Printable Order Summary when Amazon's invoice list uses its new link, rather than leaving it out.
+
 ## [6.0.3](https://github.com/alexdlaird/amazon-orders/compare/6.0.2...6.0.3) - 2026-12-15
 
 ### Added
