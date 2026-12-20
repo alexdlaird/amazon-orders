@@ -44,6 +44,29 @@ class TestRefundStatus(UnitTestCase):
         self.assertNotIn("0012", repr(status))
         self.session.get.assert_not_called()
 
+    @responses.activate
+    def test_multiple_returns_with_separate_refund_destinations(self):
+        # Pair independent, anonymized status snippets with the two links for this offline test.
+        session = AmazonSession(config=self.test_config)
+        session.is_authenticated = True
+        client = AmazonOrders(session)
+        html = self.given_resource("orders", "order-multiple-returns-snippet.html")
+        self.order.parsed = BeautifulSoup(html, self.test_config.bs4_parser)
+        self.order.items.append(SimpleNamespace(asin="B000000002"))
+        for index, destination in enumerate(("card", "balance"), start=1):
+            url = (f"https://www.amazon.com/spr/returns/prep?orderId=example&contractId=contract{index}"
+                   f"&rmaId=return{index}&itemId=item{index}")
+            body = self.given_resource("orders", f"refund-status-{destination}-snippet.html")
+            responses.add(responses.GET, url, body=body)
+
+        card, balance = client.get_refund_statuses(self.order)
+
+        self.assertEqual(2, len(responses.calls))
+        self.assertEqual({"asin": "B000000001", "amount": 12.34, "destination": "card",
+                          "payment_method_last_4": "0012"}, card.to_dict())
+        self.assertEqual({"asin": "B000000002", "amount": 23.45, "destination": "amazon_balance",
+                          "payment_method_last_4": None}, balance.to_dict())
+
     def test_balance_and_unrelated_product(self):
         status = self.parse(PRODUCT.replace("001", "002") + BALANCE)
         self.assertEqual({"amount": 12.34, "destination": "amazon_balance"}, status.to_dict(exclude_none=True))
