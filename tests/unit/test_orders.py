@@ -645,6 +645,22 @@ class TestOrders(UnitTestCase):
         self.assertTrue(all(order.grand_total is not None for order in wfm_orders))
 
     @responses.activate
+    def test_get_orders_full_details_skip_items_and_shipments(self):
+        # GIVEN
+        self.test_config.skip_items_and_shipments = True
+
+        # WHEN
+        orders, history, standard, whole_foods = self._get_orders_full_details_wholefoods()
+
+        # THEN
+        self.assertEqual((1, 6, 3), (history.call_count, standard.call_count, whole_foods.call_count))
+        self.assertEqual(10, len(orders))
+        for order in orders:
+            self.assertEqual([], order.items)
+            self.assertEqual([], order.shipments)
+            self.assertIsNotNone(order.grand_total)
+
+    @responses.activate
     def test_get_orders_full_details_wholefoods_items(self):
         # GIVEN
         orders, *_ = self._get_orders_full_details_wholefoods()

@@ -83,6 +83,7 @@ output_dir: {output_dir}
 request_timeout: null
 selectors_class: amazonorders.selectors.Selectors
 shipment_class: amazonorders.entity.shipment.Shipment
+skip_items_and_shipments: false
 thread_pool_size: {thread_pool_size}
 transaction_class: amazonorders.entity.transaction.Transaction
 transactions_page_class: amazonorders.transactions.TransactionsPage
@@ -92,6 +93,16 @@ warn_on_missing_required_field: false
                                      cookie_jar_path=self.test_cookie_jar_path,
                                      output_dir=self.test_output_dir,
                                      thread_pool_size=thread_pool_size), f.read())
+
+    def test_skip_items_and_shipments_round_trip(self):
+        # GIVEN
+        config = AmazonOrdersConfig(data={"skip_items_and_shipments": True})
+
+        # WHEN
+        config.save()
+
+        # THEN
+        self.assertIs(True, AmazonOrdersConfig().skip_items_and_shipments)
 
     def test_override_default(self):
         # GIVEN
@@ -306,6 +317,7 @@ some_custom_config: {custom_config}
     def test_environment_variable_sets_config_value_as_yaml(self):
         # GIVEN / WHEN
         with patch.dict(os.environ, {"AMAZON_MAX_AUTH_ATTEMPTS": "20", "AMAZON_AUTH_FORMS_CLASSES": "[a.b.C]",
+                                     "AMAZON_SKIP_ITEMS_AND_SHIPMENTS": "true",
                                      "AMAZON_WARN_ON_MISSING_REQUIRED_FIELD": "true"}):
             config = AmazonOrdersConfig()
 
@@ -313,6 +325,7 @@ some_custom_config: {custom_config}
         self.assertEqual(20, config.max_auth_attempts)
         self.assertEqual(["a.b.C"], config.auth_forms_classes)
         self.assertIs(True, config.warn_on_missing_required_field)
+        self.assertIs(True, config.skip_items_and_shipments)
 
     def test_environment_variable_without_default_is_used_verbatim(self):
         # GIVEN / WHEN

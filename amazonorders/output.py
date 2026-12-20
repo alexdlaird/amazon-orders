@@ -146,7 +146,10 @@ Order #{order_number}
 -----------------------------------------------------------------------""".format(
             order_number=order.order_number)
 
-        order_str += f"\n  Shipments: {order.shipments}"
+        if order.items_and_shipments_skipped:
+            order_str += "\n  Items and shipments skipped"
+        else:
+            order_str += f"\n  Shipments: {order.shipments}"
         order_str += f"\n  Order Details Link: {order.order_details_link}"
         if order.grand_total is not None:
             order_str += f"\n  Grand Total: {self.config.constants.format_currency(order.grand_total)}"

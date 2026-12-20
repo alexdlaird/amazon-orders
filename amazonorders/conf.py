@@ -70,6 +70,21 @@ class AmazonOrdersConfig(AmazonAuthConfig):
     value of a key with a default is read as YAML, as it would be in the config file, and any other value is used
     as-is. Environment variables are never persisted to the config file.
 
+    When only order-level fields are needed, skip parsing both items and shipments. Each shipment
+    parses its own items, so the setting covers both collections. Use a boolean value (default ``False``).
+
+    .. code-block:: python
+
+        from amazonorders.conf import AmazonOrdersConfig
+
+        config = AmazonOrdersConfig(data={"skip_items_and_shipments": True})
+
+    On history and detail orders this leaves ``items`` and ``shipments`` empty and sets
+    ``items_and_shipments_skipped`` to ``True`` in serialized output. In this mode CSV counts for
+    these lists are zero even if the order contains items. Amazon's separate ``item_count`` summary,
+    recipient parsing and page requests are unchanged. Use the same configuration when cloning
+    an order. Enabling parsing again can only recover collections present on the current page.
+
     Its default values, on top of :class:`~amazonauth.conf.AmazonAuthConfig`'s, can be found
     `here <https://amazon-orders.readthedocs.io/_modules/amazonorders/conf.html#AmazonOrdersConfig>`_.
     """
@@ -103,6 +118,7 @@ class AmazonOrdersConfig(AmazonAuthConfig):
             "output_class": "amazonorders.output.OutputFormatter",
             "transactions_page_class": "amazonorders.transactions.TransactionsPage",
             "language_package": None,
+            "skip_items_and_shipments": False,
             "thread_pool_size": (os.cpu_count() or 1) * 4,
             # Set ``True`` to log a warning message instead of raising an exception when a required field is missing.
             "warn_on_missing_required_field": False

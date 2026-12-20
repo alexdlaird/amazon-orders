@@ -29,6 +29,9 @@ class Order(Parsable):
     by default it is ``False`` (enabling slows down querying).
     """
 
+    #: True when item and shipment parsing was skipped. Serialized only when enabled.
+    items_and_shipments_skipped: bool = False
+
     def __init__(self,
                  parsed: Tag,
                  config: AmazonOrdersConfig,
@@ -62,10 +65,20 @@ class Order(Parsable):
         self.is_whole_foods: bool = clone.is_whole_foods if clone else bool(
             self.parsed and select(self.parsed, self.config.selectors.ORDER_WHOLE_FOODS))
 
-        #: The Order Shipments.
-        self.shipments: List[Shipment] = clone.shipments if clone else self._parse_shipments()
-        #: The Order Items.
-        self.items: List[Item] = clone.items if clone and not full_details else self._parse_items()
+        #: The Order Shipments. Empty when ``skip_items_and_shipments`` is enabled.
+        self.shipments: List[Shipment]
+        #: The Order Items. Empty when ``skip_items_and_shipments`` is enabled.
+        self.items: List[Item]
+        if self.config.skip_items_and_shipments is True:
+            self.shipments = []
+            self.items = []
+            # Only add the marker when skipping, preserving the default serialization.
+            self.items_and_shipments_skipped = True
+        else:
+            source = clone if clone and not clone.items_and_shipments_skipped else None
+            self.shipments = source.shipments if source else self._parse_shipments()
+            self.items = source.items if source and not full_details else self._parse_items()
+
         # `required` is relaxed only when `order_number` is explicitly supplied (the `get_order()` path), so the
         # fallback is never silently applied when parsing the history list, where the parsed value must be present.
         _parsed_order_number = None if clone else self.safe_parse(
