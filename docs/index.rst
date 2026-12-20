@@ -131,7 +131,8 @@ Return and refund status pages
 
 On Amazon US, a full order may link to a separate status page for each return.
 Only the following optional call visits those pages. It makes one request per distinct
-contract, item and return ID, in link order. Regular order fetching is unchanged.
+combination of contract, return ID and optional item ID, in link order. Some links
+identify only the contract and have a blank return ID. Regular order fetching is unchanged.
 
 .. code:: python
 
@@ -144,7 +145,8 @@ It does not identify a particular unit or prove Amazon received a physical retur
 The English US breakdown may show a card (with ``payment_method_last_4``) or
 ``amazon_balance``. Missing, split or unrecognized details can leave fields set to
 ``None``. Identical lines on one page are treated as repeated display of the same
-amount. Separate pages remain separate even when their values match. Never add these
+amount. A contract link and an item link can describe the same refund. Each has
+its own result, so don't sum the results to calculate a refund total. Never add these
 amounts to ``order.refunds`` or ``order.refund_total``. They may cover only part of an
 order's refund and do not confirm a bank deposit.
 

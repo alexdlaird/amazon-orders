@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, call
+from urllib.parse import parse_qs, urlsplit
 
 import responses
 from bs4 import BeautifulSoup
@@ -61,6 +62,33 @@ class TestRefundStatus(UnitTestCase):
         self.session.get.assert_any_call("https://www.amazon.com" + LINK, allow_redirects=False)
         self.assertEqual(2, self.session.check_response.call_count)
 
+    def test_contract_links_from_order_without_item_ids(self):
+        html = self.given_resource("orders", "order-subscriptions-and-reward-points-snippet.html")
+        order = self.client.parse_order(html, self.test_config)
+        selectors = self.test_config.selectors
+        links = [tag for tag in order.parsed.select(selectors.REFUND_STATUS_LINK_SELECTOR)
+                 if tag.get_text(strip=True) == selectors.REFUND_STATUS_LINK_TEXT]
+        queries = [parse_qs(urlsplit(link["href"]).query, keep_blank_values=True) for link in links]
+        self.assertEqual(2, len(queries))
+        self.assertTrue(all("itemId" not in query for query in queries))
+        self.assertTrue(any(query.get("rmaId") == [""] for query in queries))
+
+        statuses = self.client.get_refund_statuses(order)
+
+        self.assertEqual(2, len(statuses))
+        self.assertEqual([call("https://www.amazon.com" + link["href"], allow_redirects=False) for link in links],
+                         self.session.get.call_args_list)
+
+    def test_contract_links_deduplicate_without_collapsing_items_or_returns(self):
+        contract = LINK.replace("&itemId=i", "")
+        other_return = contract.replace("rmaId=r", "rmaId=s")
+        self.links(contract, contract + "&ref=other", LINK, other_return)
+
+        self.client.get_refund_statuses(self.order)
+
+        self.assertEqual([call("https://www.amazon.com" + url, allow_redirects=False)
+                          for url in (contract, LINK, other_return)], self.session.get.call_args_list)
+
     def test_no_status_links_or_incomplete_order(self):
         self.order.parsed.a.string = "Return or replace items"
         self.assertEqual([], self.client.get_refund_statuses(self.order))
@@ -72,7 +100,10 @@ class TestRefundStatus(UnitTestCase):
     def test_reject_all_links_before_first_request(self):
         for url in ("//example.org" + LINK, "http://www.amazon.com" + LINK, "https://user@www.amazon.com" + LINK,
                     "https://www.amazon.com:444" + LINK, LINK.replace("prep", "cart"), LINK + "&orderId=example",
-                    LINK.replace("example", "different"), LINK.replace("itemId=i", "itemId="), LINK + "&itemId=j"):
+                    LINK.replace("example", "different"), LINK.replace("itemId=i", "itemId="), LINK + "&itemId=j",
+                    LINK.replace("&itemId=i", "").replace("contractId=c", "contractId="),
+                    LINK.replace("&contractId=c", ""), LINK.replace("&itemId=i", "") + "&rmaId=",
+                    LINK.replace("&rmaId=r", ""), LINK + "&contractId=c", LINK + "&rmaId=r"):
             with self.subTest(url=url):
                 self.links(LINK, url)
                 with self.assertRaises(AmazonOrdersError):

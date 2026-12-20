@@ -3,8 +3,7 @@
 import csv
 import io
 import json
-import pickle
-from copy import copy
+from copy import copy, deepcopy
 from datetime import date
 
 import yaml
@@ -82,16 +81,17 @@ class TestRefund(UnitTestCase):
         self.assertEqual([4.25, 4.25, 3.0], [row.amount for row in order.refunds])
         self.assertEqual(76.11, order.refund_total)
 
-    def test_serialized_refunds_survive_pickling(self):
+    def test_serialized_refunds_without_parsed_html(self):
         # GIVEN
         html = self.given_resource("orders", "order-details-112-2961628-4757846.html")
         order = AmazonOrders.parse_order(html, self.test_config)
         formatter = OutputFormatter(self.test_config)
 
         # WHEN
-        restored = pickle.loads(pickle.dumps(order))
+        restored = deepcopy(order)
 
         # THEN
+        self.assertFalse(hasattr(restored, "parsed"))
         expected = [{"completed_date": "2020-11-02", "amount": 76.11}]
         self.assertEqual(expected, restored.to_dict(exclude_none=True)["refunds"])
         self.assertEqual(expected, json.loads(formatter.format([restored], "json"))[0]["refunds"])
