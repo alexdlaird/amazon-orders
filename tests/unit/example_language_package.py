@@ -29,7 +29,12 @@ class Selectors(selectors.Selectors):
     FIELD_ORDER_SUBSCRIPTION_DISCOUNT_LABELS = ["incididunt"]
     FIELD_ORDER_TOTAL_BEFORE_TAX_LABELS = ["labore"]
     FIELD_ORDER_ESTIMATED_TAX_LABELS = ["aliqua"]
+    REFUND_STATUS_LINK_TEXT = "Amet magna"
+    REFUND_DESTINATION_LINE_REGEX = r"[0-9,]+ € lorem .+"
+    REFUND_DESTINATION_REGEX = r"(?P<amount>\d+,\d{2} €) lorem (?:dolor|ipsum (?P<digits>[0-9]{4}))"
     FIELD_ORDER_REFUND_TOTAL_LABELS = ["exercitation"]
+    FIELD_ORDER_COMPLETED_REFUND_PREFIX = "Lorem: Ipsum"
+    FIELD_ORDER_REFUND_REGEX = r"(.+) / (\d+,\d{2} €)"
     FIELD_ORDER_MULTIBUY_DISCOUNT_LABELS = ["voluptate"]
     FIELD_ORDER_AMAZON_DISCOUNT_LABELS = ["cillum"]
     FIELD_ORDER_GIFT_CARD_LABELS = ["fugiat"]

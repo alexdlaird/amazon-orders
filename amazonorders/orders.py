@@ -5,7 +5,7 @@ import concurrent.futures
 import datetime
 import logging
 from typing import Any, Callable, Dict, List, Optional, Tuple
-from urllib.parse import parse_qs, quote, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 
 from amazonauth.util import AmazonSessionResponse, select, select_one
 from bs4 import BeautifulSoup, Tag
@@ -16,6 +16,7 @@ from amazonorders.entity.family_member import FamilyMember
 from amazonorders.entity.invoice import Invoice
 from amazonorders.entity.order import Order
 from amazonorders.entity.order_search_result import OrderSearchResult
+from amazonorders.entity.refund_status import RefundStatus
 from amazonorders.entity.tracking import Tracking
 from amazonorders.exception import (
     AmazonOrdersEncryptedPageError,
@@ -227,6 +228,58 @@ class AmazonOrders:
         error_tag = select_one(parsed, error_selector)
 
         return " ".join(error_tag.get_text(" ").split()) if error_tag else None
+
+    @staticmethod
+    def parse_refund_status(html: str,
+                            config: AmazonOrdersConfig,
+                            order: Order) -> RefundStatus:
+        """
+        Parse a saved status page, matching its product against the supplied Order's items.
+        The caller is responsible for pairing the page with the correct Order.
+        """
+        return RefundStatus(BeautifulSoup(html, config.bs4_parser), config,
+                            (item.asin for item in order.items if item.asin))
+
+    def get_refund_statuses(self, order: Order) -> List[RefundStatus]:
+        """
+        Fetch the linked return/refund status pages for a full Order, one GET per distinct
+        return and item. Does not modify the Order or infer refunds from payment methods.
+        """
+        if not self.amazon_session.is_authenticated:
+            raise AmazonOrdersError("Call AmazonSession.login() to authenticate first.")
+        if not order.full_details or not getattr(order, "parsed", None) or not order.order_number:
+            raise AmazonOrdersError("A full Order with its original page and order number is required.")
+
+        statuses = []
+        for url in self._refund_status_links(order):
+            response = self.amazon_session.get(url, allow_redirects=False)
+            if 300 <= response.response.status_code < 400:
+                raise AmazonOrdersError("Amazon redirected the refund status request. Check your session.")
+            self.amazon_session.check_response(response)
+            statuses.append(RefundStatus(response.parsed, self.config,
+                                         (item.asin for item in order.items if item.asin)))
+        return statuses
+
+    def _refund_status_links(self, order: Order) -> List[str]:
+        base = self.config.constants.ORDER_DETAILS_URL
+        origin = urlsplit(base).netloc
+        links: Dict[Tuple[str, ...], str] = {}
+        for tag in order.parsed.select(self.config.selectors.REFUND_STATUS_LINK_SELECTOR):
+            if " ".join(tag.stripped_strings) != self.config.selectors.REFUND_STATUS_LINK_TEXT:
+                continue
+            url = urljoin(base, str(tag["href"]))
+            parts = urlsplit(url)
+            query = parse_qs(parts.query, keep_blank_values=True)
+            if (parts.scheme != "https" or parts.netloc != origin or
+                    parts.path != self.config.constants.REFUND_STATUS_ROUTE or
+                    query.get("orderId") != [order.order_number]):
+                raise AmazonOrdersError("Unexpected refund status link for this Order.")
+            # Amazon sometimes leaves rmaId blank. Contract and item still identify the status.
+            key = tuple(query.get(field, []) for field in ("contractId", "itemId", "rmaId"))
+            if any(len(values) != 1 for values in key) or not key[0][0] or not key[1][0]:
+                raise AmazonOrdersError("Incomplete refund status link.")
+            links.setdefault(tuple(values[0] for values in key), url)
+        return list(links.values())
 
     @classmethod
     def parse_tracking(cls,

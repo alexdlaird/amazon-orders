@@ -122,6 +122,16 @@ Entities
     :undoc-members:
     :show-inheritance:
 
+.. automodule:: amazonorders.entity.refund
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
+.. automodule:: amazonorders.entity.refund_status
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
 .. automodule:: amazonorders.entity.seller
     :members:
     :undoc-members:

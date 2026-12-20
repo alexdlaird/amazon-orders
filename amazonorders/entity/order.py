@@ -14,6 +14,7 @@ from amazonorders.conf import AmazonOrdersConfig
 from amazonorders.entity.item import Item
 from amazonorders.entity.parsable import Parsable
 from amazonorders.entity.recipient import Recipient
+from amazonorders.entity.refund import Refund
 from amazonorders.entity.shipment import Shipment
 from amazonorders.exception import AmazonOrdersEntityError
 
@@ -150,6 +151,13 @@ class Order(Parsable):
         self.gift_wrap: Optional[float] = self._if_full_details(
             self._parse_labeled_currency(self.config.selectors.FIELD_ORDER_GIFT_WRAP_LABELS))
 
+        #: Completed refund rows in page order. Empty without full details or when Amazon only shows
+        #: a total. A malformed completed row adds ``refunds`` to ``parse_failures`` without discarding
+        #: other rows. Do not add these amounts to ``refund_total``.
+        self.refunds: List[Refund] = []
+        if full_details:
+            self.safe_parse(self._parse_refunds)
+
     def __repr__(self) -> str:
         return f"<Order #{self.order_number}: \"{self.items}\">"
 
@@ -284,6 +292,32 @@ class Order(Parsable):
                 self.config.selectors.FIELD_ORDER_WHOLE_FOODS_PAYMENT_LAST_4_SELECTOR, r"\*\s*(\d+)")
         return self._parse_masked_digits(self.config.selectors.FIELD_ORDER_PAYMENT_METHOD_LAST_4_SELECTOR,
                                          self.config.selectors.FIELD_ORDER_PAYMENT_METHOD_LAST_4_REGEX)
+
+    def _parse_refunds(self) -> None:
+        selectors = self.config.selectors
+        prefix = selectors.FIELD_ORDER_COMPLETED_REFUND_PREFIX
+        failed = 0
+        for row in select(self.parsed, selectors.FIELD_ORDER_REFUND_ROW_SELECTOR):
+            text = " ".join(row.get_text(" ", strip=True).split())
+            if not text.startswith(prefix):
+                continue
+
+            match = re.fullmatch(selectors.FIELD_ORDER_REFUND_REGEX, text[len(prefix):].strip())
+            if match:
+                try:
+                    completed_date = self.config.constants.parse_date(match[1])
+                    amount = self.to_currency(match[2])
+                    if completed_date is not None and amount is not None:
+                        self.refunds.append(Refund(row, self.config, completed_date, amount))
+                        continue
+                except (ValueError, OverflowError):
+                    # A malformed row must not discard other completed refunds on the page.
+                    pass
+            failed += 1
+
+        # Let safe_parse record one failure for the field after retaining every valid row.
+        if failed:
+            raise ValueError(f"Could not parse {failed} completed refund row(s) for Order {self.order_number}.")
 
     def _parse_subtotal(self) -> Optional[float]:
         if self.is_whole_foods:
