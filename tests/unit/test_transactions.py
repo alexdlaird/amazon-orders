@@ -668,6 +668,26 @@ class TestTransactions(UnitTestCase):
                          transaction.order_numbers)
         self.assertIsNone(transaction.seller)
 
+    def test_nextjs_transaction_parses_last_4_from_payment_method_name(self):
+        # GIVEN
+        page = TransactionsPage(self.test_config)
+        transaction_list = [
+            {
+                "formattedAmount": "-$40.00",
+                "formattedDate": "Dec 22, 2026",
+                "orderData": [{"orderDisplayString": "Order #100-0000001-0000001"}],
+                "paymentMethodDisplayStringData": {"paymentMethodName": "Visa •••• 1111"},
+            }
+        ]
+
+        # WHEN
+        transactions = page._parse_transaction_list(transaction_list)
+
+        # THEN
+        self.assertEqual(1, len(transactions))
+        self.assertEqual("Visa •••• 1111", transactions[0].payment_method)
+        self.assertEqual("1111", transactions[0].payment_method_last_4)
+
     def test_multi_order_html_transaction_parses_all_order_numbers_and_ignores_order_in_seller(self):
         # GIVEN
         with open(os.path.join(self.RESOURCES_DIR, "transactions", "get-transactions-snippet.html"), "r",
