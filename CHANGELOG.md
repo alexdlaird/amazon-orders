@@ -6,6 +6,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased](https://github.com/alexdlaird/amazon-orders/compare/6.0.4...HEAD)
 
+### Fixed
+
+- `Transaction.payment_method_last_4` is parsed when Amazon includes the masked number in the payment method's name, rather than being `None`.
+
 ## [6.0.4](https://github.com/alexdlaird/amazon-orders/compare/6.0.3...6.0.4) - 2026-12-20
 
 ### Fixed

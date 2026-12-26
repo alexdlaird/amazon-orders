@@ -381,6 +381,7 @@ class Selectors(AuthSelectors):
     FIELD_TRANSACTION_COMPLETED_DATE_SELECTOR = "span"
     FIELD_TRANSACTION_PAYMENT_METHOD_SELECTOR = [
         "div.apx-transactions-line-item-component-container > div:nth-child(1) span.a-size-base"]
+    FIELD_TRANSACTION_PAYMENT_METHOD_LAST_4_REGEX = r"[*•]+\s*(\d+)$"
     FIELD_TRANSACTION_GRAND_TOTAL_SELECTOR = [
         "div.apx-transactions-line-item-component-container > div:nth-child(1) span.a-size-base-plus"]
     FIELD_TRANSACTION_ORDER_NUMBER_SELECTOR = [
