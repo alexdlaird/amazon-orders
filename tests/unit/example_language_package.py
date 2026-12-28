@@ -39,6 +39,7 @@ class Selectors(selectors.Selectors):
     FIELD_FAMILY_MEMBER_NAME_SUFFIX = " Voluptas"
     FIELD_TRACKING_NUMBER_PREFIX = "Laboris:"
     FIELD_TRACKING_CARRIER_REGEX = r"^(?:nisi ut aliquip)\s+"
+    FIELD_TRANSACTION_PAYMENT_METHOD_LAST_4_REGEX = r"[*•]+\s*(\d+)$"
     FIELD_INVOICE_PDF_CREDIT_NOTE_TEXT = "Ex ea commodo"
     INVOICE_ORDER_SUMMARY_TEXT = "Duis aute irure"
     TRANSACTION_HISTORY_EMPTY_TEXT = "laborum"

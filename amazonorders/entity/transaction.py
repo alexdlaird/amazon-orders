@@ -175,6 +175,6 @@ class Transaction(Parsable):
         if not self.payment_method:
             return None
 
-        match = re.search(r"\*+(\d+)$", self.payment_method)
+        match = re.search(self.config.selectors.FIELD_TRANSACTION_PAYMENT_METHOD_LAST_4_REGEX, self.payment_method)
 
         return match.group(1) if match else None
