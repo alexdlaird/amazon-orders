@@ -19,6 +19,7 @@ class Selectors(selectors.Selectors):
     FIELD_ORDER_GRAND_TOTAL_PREFIX = "Officia"
     FIELD_ORDER_PLACED_DATE_SUFFIX = "Deserunt"
     FIELD_ORDER_PAYMENT_METHOD_LAST_4_REGEX = r"(?:mollit anim\s+|^\s*)(\d+)"
+    FIELD_PAYMENT_METHOD_MASKED_LAST_4_REGEX = r"[*•]+\s*(\d+)\s*$"
     FIELD_ORDER_GRAND_TOTAL_LABELS = [re.compile(r"\bnostrud")]
     FIELD_ORDER_SUBTOTAL_LABELS = ["consectetur"]
     FIELD_ORDER_SHIPPING_TOTAL_LABELS = ["adipiscing"]
@@ -39,7 +40,6 @@ class Selectors(selectors.Selectors):
     FIELD_FAMILY_MEMBER_NAME_SUFFIX = " Voluptas"
     FIELD_TRACKING_NUMBER_PREFIX = "Laboris:"
     FIELD_TRACKING_CARRIER_REGEX = r"^(?:nisi ut aliquip)\s+"
-    FIELD_TRANSACTION_PAYMENT_METHOD_LAST_4_REGEX = r"[*•]+\s*(\d+)$"
     FIELD_INVOICE_PDF_CREDIT_NOTE_TEXT = "Ex ea commodo"
     INVOICE_ORDER_SUMMARY_TEXT = "Duis aute irure"
     TRANSACTION_HISTORY_EMPTY_TEXT = "laborum"

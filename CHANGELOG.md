@@ -8,7 +8,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
-- `Tracking.events`, the scan history on the package tracking page, as a list of `TrackingEvent` (`date`, `time`, `message` and `location`, each as the page writes it). Empty when the page shows no scan history.
+- `Tracking.events` and the `TrackingEvent` entity, the scan history on a package tracking page.
 
 ### Fixed
 

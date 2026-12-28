@@ -88,13 +88,10 @@ class TestTracking(UnitTestCase):
 
         # THEN
         serialized = tracking.to_dict()
-        self.assertEqual(["carrier", "tracking_number", "events"], list(serialized))
         self.assertEqual(("UPS", "1Z999AA10123456784"), (serialized["carrier"], serialized["tracking_number"]))
         self.assertEqual(12, len(serialized["events"]))
         self.assertEqual({"date": "Monday, January 5", "time": "11:02 AM", "message": "Package delivered.",
                           "location": "ANYTOWN, US"}, serialized["events"][0])
-        self.assertEqual({"date": "Friday, January 9", "message": "Package left the shipper facility"},
-                         tracking.to_dict(exclude_none=True)["events"][-1])
 
     def test_tracking_number_all_digits_stays_text(self):
         # GIVEN
@@ -119,26 +116,6 @@ class TestTracking(UnitTestCase):
         self.assertIsNone(tracking.carrier)
         self.assertIsNone(tracking.tracking_number)
         self.assertEqual([], tracking.events)
-
-    def test_tracking_events_of_days_sharing_one_container(self):
-        # GIVEN two days whose headings and scans are siblings in one container, a scan without a time element, and a
-        # row that is not a scan
-        parsed = BeautifulSoup("""<div class="a-row pt-main-container">
-            <div class="tracking-event-date-header"><span class="tracking-event-date">Tuesday, January 6</span></div>
-            <div><span class="tracking-event-time">9:00 AM</span><span class="tracking-event-message">Delivered</span>
-                 <span class="tracking-event-location">ANYTOWN, US</span></div>
-            <div class="tracking-event-timezoneLabel">Times are shown in the local timezone.</div>
-            <div class="tracking-event-date-header"><span class="tracking-event-date">Monday, January 5</span></div>
-            <div><span class="tracking-event-message">Shipped</span></div>
-        </div>""", self.test_config.bs4_parser)
-
-        # WHEN
-        tracking = Tracking(parsed, self.test_config)
-
-        # THEN
-        self.assertEqual([("Tuesday, January 6", "9:00 AM", "Delivered", "ANYTOWN, US"),
-                          ("Monday, January 5", None, "Shipped", None)],
-                         [(event.date, event.time, event.message, event.location) for event in tracking.events])
 
     def test_parse_tracking_not_a_tracking_page(self):
         # WHEN

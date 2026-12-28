@@ -31,10 +31,8 @@ class Tracking(Parsable):
         #: The carrier's tracking number, e.g. ``1Z999AA10123456784`` or ``TBA000000000000``. Always a ``str``,
         #: since many (e.g. USPS) are all digits and may have leading zeros.
         self.tracking_number: Optional[str] = self.safe_parse(self._parse_tracking_number)
-        #: The scans in the page's history, in the order the page lists them (newest first). Empty when the page
-        #: shows no scan history (the status-only and not-shipped layouts). Each scan's
-        #: :attr:`~amazonorders.entity.tracking_event.TrackingEvent.date` is the day as the page writes it, without
-        #: a year.
+        #: The scans in the page's history, newest first. Empty when the page shows none (the status-only and
+        #: not-shipped layouts).
         self.events: List[TrackingEvent] = self._parse_events()
 
     def __repr__(self) -> str:
@@ -56,17 +54,12 @@ class Tracking(Parsable):
 
     def _parse_events(self) -> List[TrackingEvent]:
         selectors = self.config.selectors
-        headers = select(self.parsed, selectors.FIELD_TRACKING_EVENT_DATE_HEADER_SELECTOR)
-        header_ids = {id(header) for header in headers}
 
         events: List[TrackingEvent] = []
-        for header in headers:
+        for header in select(self.parsed, selectors.FIELD_TRACKING_EVENT_DATE_HEADER_SELECTOR):
             date_tag = select_one(header, selectors.FIELD_TRACKING_EVENT_DATE_SELECTOR)
-            date = (" ".join(date_tag.text.split()) or None) if date_tag else None
-            # The scans of a day follow its heading as siblings, up to the next heading
+            date = (date_tag.text.strip() or None) if date_tag else None
             for row in header.find_next_siblings():
-                if id(row) in header_ids:
-                    break
                 if select_one(row, selectors.FIELD_TRACKING_EVENT_MESSAGE_SELECTOR):
                     events.append(TrackingEvent(row, self.config, date=date))
 
