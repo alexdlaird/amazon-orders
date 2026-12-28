@@ -304,6 +304,12 @@ class Selectors(AuthSelectors):
     FIELD_TRACKING_CARRIER_SELECTOR = [".tracking-event-carrier-header"]
     #: Matched case-insensitively and removed from the carrier header, e.g. "Shipped with UPS" -> "UPS".
     FIELD_TRACKING_CARRIER_REGEX = r"^(?:shipped with|delivered by|delivery (?:facilitated )?by|carrier:?)\s+"
+    #: The heading of a day in the carrier layout's scan history; that day's scans follow it as siblings.
+    FIELD_TRACKING_EVENT_DATE_HEADER_SELECTOR = ".tracking-event-date-header"
+    FIELD_TRACKING_EVENT_DATE_SELECTOR = ".tracking-event-date"
+    FIELD_TRACKING_EVENT_TIME_SELECTOR = ".tracking-event-time"
+    FIELD_TRACKING_EVENT_MESSAGE_SELECTOR = ".tracking-event-message"
+    FIELD_TRACKING_EVENT_LOCATION_SELECTOR = ".tracking-event-location"
 
     #####################################
     # CSS selectors for Invoice fields
