@@ -213,6 +213,7 @@ class Selectors(AuthSelectors):
                                                   "span:has(img.pmts-payment-credit-card-instrument-logo):last-child",
                                                   "[data-testid='payment-instrument-message']"]
     FIELD_ORDER_PAYMENT_METHOD_LAST_4_REGEX = r"(?:ending in\s+|^\s*|•+\s*)(\d+)"
+    FIELD_PAYMENT_METHOD_MASKED_LAST_4_REGEX = r"[*•]+\s*(\d+)\s*$"
     FIELD_ORDER_SUBTOTALS_TAG_ITERATOR_SELECTOR = ["[data-component='orderSubtotals'] div.a-row",
                                                    "div#od-subtotals div.a-row",
                                                    "[data-component='chargeSummary'] div.od-line-item-row"]
@@ -304,6 +305,11 @@ class Selectors(AuthSelectors):
     FIELD_TRACKING_CARRIER_SELECTOR = [".tracking-event-carrier-header"]
     #: Matched case-insensitively and removed from the carrier header, e.g. "Shipped with UPS" -> "UPS".
     FIELD_TRACKING_CARRIER_REGEX = r"^(?:shipped with|delivered by|delivery (?:facilitated )?by|carrier:?)\s+"
+    FIELD_TRACKING_EVENT_DATE_HEADER_SELECTOR = ".tracking-event-date-header"
+    FIELD_TRACKING_EVENT_DATE_SELECTOR = ".tracking-event-date"
+    FIELD_TRACKING_EVENT_TIME_SELECTOR = ".tracking-event-time"
+    FIELD_TRACKING_EVENT_MESSAGE_SELECTOR = ".tracking-event-message"
+    FIELD_TRACKING_EVENT_LOCATION_SELECTOR = ".tracking-event-location"
 
     #####################################
     # CSS selectors for Invoice fields

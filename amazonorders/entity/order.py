@@ -280,8 +280,8 @@ class Order(Parsable):
 
     def _parse_payment_method_last_4(self) -> Optional[str]:
         if self.is_whole_foods:
-            return self._parse_masked_digits(
-                self.config.selectors.FIELD_ORDER_WHOLE_FOODS_PAYMENT_LAST_4_SELECTOR, r"\*\s*(\d+)")
+            return self._parse_masked_digits(self.config.selectors.FIELD_ORDER_WHOLE_FOODS_PAYMENT_LAST_4_SELECTOR,
+                                             self.config.selectors.FIELD_PAYMENT_METHOD_MASKED_LAST_4_REGEX)
         return self._parse_masked_digits(self.config.selectors.FIELD_ORDER_PAYMENT_METHOD_LAST_4_SELECTOR,
                                          self.config.selectors.FIELD_ORDER_PAYMENT_METHOD_LAST_4_REGEX)
 

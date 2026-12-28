@@ -23,6 +23,25 @@ class TestTracking(UnitTestCase):
         self.assertEqual("UPS", tracking.carrier)
         self.assertEqual("1Z999AA10123456784", tracking.tracking_number)
 
+    def test_parse_tracking_events(self):
+        # WHEN
+        tracking = AmazonOrders.parse_tracking(self.given_tracking_page("progress-tracker-ups.html"), self.test_config)
+
+        # THEN
+        self.assertEqual(12, len(tracking.events))
+        first, second, last = tracking.events[0], tracking.events[1], tracking.events[-1]
+        self.assertEqual(("Monday, January 5", "11:02 AM", "Package delivered.", "ANYTOWN, US"),
+                         (first.date, first.time, first.message, first.location))
+        self.assertEqual(("Monday, January 5", "6:48 AM", "Package is out for delivery.", None),
+                         (second.date, second.time, second.message, second.location))
+        self.assertEqual(("Friday, January 9", None, "Package left the shipper facility", None),
+                         (last.date, last.time, last.message, last.location))
+        expected_dates = (["Monday, January 5"] * 3 + ["Tuesday, January 6"] * 2
+                          + ["Wednesday, January 7", "Thursday, January 8"] + ["Friday, January 9"] * 5)
+        self.assertEqual(expected_dates, [event.date for event in tracking.events])
+        for event in tracking.events:
+            self.assertEqual([], event.parse_failures)
+
     def test_parse_tracking_amazon_delivery(self):
         # WHEN
         tracking = AmazonOrders.parse_tracking(self.given_tracking_page("progress-tracker-amazon.html"),
@@ -31,6 +50,13 @@ class TestTracking(UnitTestCase):
         # THEN
         self.assertEqual("Amazon", tracking.carrier)
         self.assertEqual("TBA000000000000", tracking.tracking_number)
+        self.assertEqual(12, len(tracking.events))
+        self.assertEqual(("Monday, January 5", "12:28 PM", "Package delivered to reception.", "ANYTOWN, US"),
+                         (tracking.events[0].date, tracking.events[0].time, tracking.events[0].message,
+                          tracking.events[0].location))
+        self.assertIsNone(tracking.events[5].location)
+        self.assertEqual(("Tuesday, January 6", None, "Package left the shipper facility"),
+                         (tracking.events[-1].date, tracking.events[-1].time, tracking.events[-1].message))
 
     def test_parse_tracking_status_only_page(self):
         # GIVEN
@@ -42,6 +68,7 @@ class TestTracking(UnitTestCase):
         # THEN
         self.assertIsNone(tracking.carrier)
         self.assertIsNone(tracking.tracking_number)
+        self.assertEqual([], tracking.events)
 
     def test_parse_tracking_not_shipped_page(self):
         # GIVEN
@@ -53,13 +80,18 @@ class TestTracking(UnitTestCase):
         # THEN
         self.assertIsNone(tracking.carrier)
         self.assertIsNone(tracking.tracking_number)
+        self.assertEqual([], tracking.events)
 
     def test_parse_tracking_to_dict(self):
         # WHEN
         tracking = AmazonOrders.parse_tracking(self.given_tracking_page("progress-tracker-ups.html"), self.test_config)
 
         # THEN
-        self.assertEqual({"carrier": "UPS", "tracking_number": "1Z999AA10123456784"}, tracking.to_dict())
+        serialized = tracking.to_dict()
+        self.assertEqual(("UPS", "1Z999AA10123456784"), (serialized["carrier"], serialized["tracking_number"]))
+        self.assertEqual(12, len(serialized["events"]))
+        self.assertEqual({"date": "Monday, January 5", "time": "11:02 AM", "message": "Package delivered.",
+                          "location": "ANYTOWN, US"}, serialized["events"][0])
 
     def test_tracking_number_all_digits_stays_text(self):
         # GIVEN
@@ -83,6 +115,7 @@ class TestTracking(UnitTestCase):
         # THEN
         self.assertIsNone(tracking.carrier)
         self.assertIsNone(tracking.tracking_number)
+        self.assertEqual([], tracking.events)
 
     def test_parse_tracking_not_a_tracking_page(self):
         # WHEN

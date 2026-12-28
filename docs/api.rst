@@ -137,6 +137,11 @@ Entities
     :undoc-members:
     :show-inheritance:
 
+.. automodule:: amazonorders.entity.tracking_event
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
 .. automodule:: amazonorders.entity.transaction
     :members:
     :undoc-members:

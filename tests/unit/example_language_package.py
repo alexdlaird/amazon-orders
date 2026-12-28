@@ -19,6 +19,7 @@ class Selectors(selectors.Selectors):
     FIELD_ORDER_GRAND_TOTAL_PREFIX = "Officia"
     FIELD_ORDER_PLACED_DATE_SUFFIX = "Deserunt"
     FIELD_ORDER_PAYMENT_METHOD_LAST_4_REGEX = r"(?:mollit anim\s+|^\s*)(\d+)"
+    FIELD_PAYMENT_METHOD_MASKED_LAST_4_REGEX = r"[*•]+\s*(\d+)\s*$"
     FIELD_ORDER_GRAND_TOTAL_LABELS = [re.compile(r"\bnostrud")]
     FIELD_ORDER_SUBTOTAL_LABELS = ["consectetur"]
     FIELD_ORDER_SHIPPING_TOTAL_LABELS = ["adipiscing"]

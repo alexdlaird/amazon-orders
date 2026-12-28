@@ -4,7 +4,17 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/alexdlaird/amazon-orders/compare/6.0.4...HEAD)
+## [Unreleased](https://github.com/alexdlaird/amazon-orders/compare/6.0.5...HEAD)
+
+## [6.0.5](https://github.com/alexdlaird/amazon-orders/compare/6.0.4...6.0.5) - 2026-12-28
+
+### Added
+
+- `Tracking.events` and the `TrackingEvent` entity, the scan history on a package tracking page.
+
+### Fixed
+
+- `Transaction.payment_method_last_4` is parsed when Amazon includes the masked number in the payment method's name, rather than being `None`.
 
 ## [6.0.4](https://github.com/alexdlaird/amazon-orders/compare/6.0.3...6.0.4) - 2026-12-20
 
